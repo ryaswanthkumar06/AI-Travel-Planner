@@ -1,9 +1,15 @@
 import os
 import io
+from xml.sax.saxutils import escape as _xml_escape
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
+
+
+def _xs(val) -> str:
+    """Escape XML special characters for ReportLab Paragraph."""
+    return _xml_escape(str(val or ""))
 
 def _build_story(itinerary_data):
     """Builds the flowable story list for ReportLab PDF generation."""
@@ -117,11 +123,11 @@ def _build_story(itinerary_data):
     if hotel:
         story.append(Paragraph("🏨 Verified Lodging Accommodation", h2_style))
         hotel_data = [
-            [Paragraph("<b>Hotel Name</b>", bold_body), Paragraph(hotel.get("name", "Recommended Hotel"), body_style)],
-            [Paragraph("<b>Rating / Category</b>", bold_body), Paragraph(f"⭐ {hotel.get('rating', 4.2)} / {hotel.get('category', 'Standard')}", body_style)],
-            [Paragraph("<b>Price Per Night</b>", bold_body), Paragraph(f"₹{hotel['price_per_night']:,.2f} per night" if hotel.get("price_per_night") else "Included in package", body_style)],
-            [Paragraph("<b>Amenities</b>", bold_body), Paragraph(str(hotel.get("amenities", "Free WiFi")).replace(";", ", "), body_style)],
-            [Paragraph("<b>Source Registry</b>", bold_body), Paragraph(f"{hotel.get('source', 'Verified Registry')} ({hotel.get('source_url', 'Official site')})", body_style)]
+            [Paragraph("<b>Hotel Name</b>", bold_body), Paragraph(_xs(hotel.get("name", "Recommended Hotel")), body_style)],
+            [Paragraph("<b>Rating / Category</b>", bold_body), Paragraph(f"⭐ {_xs(hotel.get('rating', 4.2))} / {_xs(hotel.get('category', 'Standard'))}", body_style)],
+            [Paragraph("<b>Price Per Night</b>", bold_body), Paragraph(f"₹{float(hotel['price_per_night']):,.2f} per night" if hotel.get("price_per_night") else "Included in package", body_style)],
+            [Paragraph("<b>Amenities</b>", bold_body), Paragraph(_xs(str(hotel.get("amenities", "Free WiFi")).replace(";", ", ")), body_style)],
+            [Paragraph("<b>Source Registry</b>", bold_body), Paragraph(f"{_xs(hotel.get('source', 'Verified Registry'))} ({_xs(hotel.get('source_url', 'Official site'))})", body_style)]
         ]
         hotel_table = Table(hotel_data, colWidths=[130, 410])
         hotel_table.setStyle(TableStyle([
@@ -168,17 +174,17 @@ def _build_story(itinerary_data):
             elif ev_type == "Meal":
                 icon = "🍳"
                 
-            name_p = Paragraph(f"<b>{icon} {ev.get('name', 'Place')}</b><br/>{ev.get('description', '')}", body_style)
+            name_p = Paragraph(f"<b>{icon} {_xs(ev.get('name', 'Place'))}</b><br/>{_xs(ev.get('description', ''))}", body_style)
             
             details_text = []
             if ev.get("category"):
-                details_text.append(f"Category: {ev['category']}")
+                details_text.append(f"Category: {_xs(ev['category'])}")
             if ev.get("cost") is not None and float(ev.get("cost", 0)) > 0:
-                details_text.append(f"Estimated Cost: ₹{ev['cost']:,.2f}")
+                details_text.append(f"Estimated Cost: ₹{float(ev['cost']):,.2f}")
             if ev.get("opening_hours"):
-                details_text.append(f"Hours: {ev['opening_hours']}")
+                details_text.append(f"Hours: {_xs(ev['opening_hours'])}")
             if ev.get("weather_note"):
-                details_text.append(f"<font color='#B91C1C'>{ev['weather_note']}</font>")
+                details_text.append(f"<font color='#B91C1C'>{_xs(ev['weather_note'])}</font>")
                 
             details_p = Paragraph("<br/>".join(details_text) if details_text else "-", body_style)
             events_table_data.append([time_col, name_p, details_p])

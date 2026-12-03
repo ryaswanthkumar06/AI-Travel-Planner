@@ -1,4 +1,5 @@
 import json
+import logging
 import pandas as pd
 import math
 from services.data_service import get_city, get_attractions, get_restaurants, get_hotels, resolve_canonical_city_name
@@ -8,6 +9,9 @@ from services.weather_service import get_live_weather
 from services.safety_service import check_route_safety
 from services.budget_service import validate_trip_budget
 from services.maps_service import get_google_maps_search_url, get_google_maps_directions_url, get_google_maps_route_url
+
+logger = logging.getLogger(__name__)
+
 
 def normalize_event(ev, selected_hotel=None, destination_city=None, travel_mode="driving"):
     """
@@ -97,12 +101,25 @@ def normalize_event(ev, selected_hotel=None, destination_city=None, travel_mode=
                 dest_coords=(lat, lng)
             )
 
-    # Resolve Photo
+    # Resolve Photo and Live Place Details from Google Places / Photo Service
+    from services.photo_service import resolve_place_photo
+    place_res = resolve_place_photo(place, city_name=destination_city, category=category)
+
     photo_url = ev.get("photo_url") or ev.get("image_url")
-    if not photo_url or "photo-15000000" in str(photo_url) or "photo-16000000" in str(photo_url):
-        from services.photo_service import resolve_place_photo
-        res = resolve_place_photo(place, city_name=destination_city, category=category)
-        photo_url = res.get("photo_url")
+    # Heal placeholder or mismatched repeated Agra Fort fallback if not in Agra
+    is_agra = "agra" in str(destination_city).lower() or "taj" in str(place).lower()
+    if not photo_url or "photo-15000000" in str(photo_url) or "photo-16000000" in str(photo_url) or ("photo-1564507592333" in str(photo_url) and not is_agra):
+        photo_url = place_res.get("photo_url") or photo_url
+
+    # Live or Verified Rating from Google Maps / Registry
+    is_live = place_res.get("is_live_rating", False)
+    if is_live:
+        rating = place_res.get("rating", rating)
+        review_cnt = place_res.get("reviews_count")
+    else:
+        if rating is None:
+            rating = place_res.get("rating")
+        review_cnt = ev.get("review_count") or ev.get("reviews_count") or ev.get("user_rating_count") or place_res.get("reviews_count")
 
     normalized = {
         "id": ev.get("id"),
@@ -122,7 +139,9 @@ def normalize_event(ev, selected_hotel=None, destination_city=None, travel_mode=
         "image_url": photo_url,
         "maps_url": maps_url,
         "directions_url": directions_url or maps_url,
-        "review_count": ev.get("review_count") or ev.get("reviews_count") or ev.get("user_rating_count"),
+        "review_count": review_cnt,
+        "is_live_rating": is_live,
+        "rating_source": place_res.get("rating_source", "Verified Registry"),
         "website": ev.get("website") or ev.get("websiteUri"),
         "phone": ev.get("phone") or ev.get("nationalPhoneNumber"),
         "open_now": ev.get("open_now"),
@@ -283,17 +302,45 @@ def generate_itinerary(
     attractions_per_day = pace_map.get(travel_style, 3)
     total_needed = days * attractions_per_day
     
-    selected_attractions = scored_attractions[:total_needed]
+    ai_day_plans = None
+    try:
+        from services.llm_service import plan_attractions_with_llm
+        ai_day_plans = plan_attractions_with_llm(
+            attractions=scored_attractions[:50],
+            days=days,
+            attractions_per_day=attractions_per_day,
+            interests=interests,
+            travel_style=travel_style,
+            budget=budget,
+        )
+    except Exception as e:
+        logger.warning("AI itinerary planning failed: %s", type(e).__name__)
+
+    if ai_day_plans:
+        attractions_by_id = {str(item["id"]): item for item in scored_attractions if item.get("id") is not None}
+        routes = {
+            plan_day["day"]: [
+                attractions_by_id[item["id"]]
+                for item in plan_day["attractions"]
+            ]
+            for plan_day in ai_day_plans
+        }
+        selected_attractions = [
+            attraction
+            for day_route in routes.values()
+            for attraction in day_route
+        ]
+    else:
+        selected_attractions = scored_attractions[:total_needed]
+        routes = cluster_and_route_locations(selected_attractions, hotel_lat, hotel_lng, days)
+
     if not selected_attractions:
         selected_attractions = attraction_candidates
         
     # 5. Fetch Weather
     weather_report = get_live_weather(city_lat, city_lng)
     
-    # 6. Cluster and Route Locations
-    routes = cluster_and_route_locations(selected_attractions, hotel_lat, hotel_lng, days)
-    
-    # 7. Build Day-Wise Schedule
+    # 6. Build a verified day-wise schedule using the AI's attraction selections.
     itinerary_days = []
     total_tickets = 0.0
     itinerary_coords = [(hotel_lat, hotel_lng)]
@@ -450,9 +497,24 @@ def generate_itinerary(
             for ev in day_events
         ]
         
+        ai_plan_day = ai_day_plans[d - 1] if ai_day_plans else None
+        why_recommended = {
+            item["id"]: item["why_recommended"]
+            for item in (ai_plan_day or {}).get("attractions", [])
+            if item.get("why_recommended")
+        }
+        for event in normalized_events:
+            if event.get("type") == "Attraction" and str(event.get("id")) in why_recommended:
+                event["why_recommended"] = why_recommended[str(event["id"])]
+
         itinerary_days.append({
             "day": d,
-            "theme": f"Day {d}: {selected_attractions[(d-1)*attractions_per_day]['category'] if (d-1)*attractions_per_day < len(selected_attractions) else 'City'} Highlights",
+            "theme": (
+                ai_plan_day["theme"]
+                if ai_plan_day and ai_plan_day.get("theme")
+                else f"Day {d}: {day_route[0].get('category', 'City') if day_route else 'City'} Highlights"
+            ),
+            **({"travel_tip": ai_plan_day["travel_tip"]} if ai_plan_day and ai_plan_day.get("travel_tip") else {}),
             "weather": f"{forecast.get('condition', 'Sunny')} ({forecast.get('icon', '☀️')})",
             "rain_prob": rain_prob,
             "distance_km": round(day_distance, 2),
@@ -487,7 +549,10 @@ def generate_itinerary(
         "travel_style": travel_style,
         "selected_hotel": selected_hotel,
         "selected_restaurants": selected_restaurants_list,
-        "weather_summary": weather_report.get("current", {}),
+        "weather_summary": {
+            **(weather_report.get("current", {}) or {}),
+            "source": weather_report.get("source", "Live Weather"),
+        },
         "weather_forecast": weather_report.get("forecast", []),
         "itinerary": itinerary_days,
         "budget_breakdown": budget_breakdown,
@@ -495,16 +560,19 @@ def generate_itinerary(
         "budget_advice": budget_advice,
         "safety_status": safety_report.get("status", "Safe"),
         "safety_message": safety_report.get("message", "Route verified."),
-        "safety_alerts": safety_report.get("alerts", [])
+        "safety_alerts": safety_report.get("alerts", []),
+        "llm_planned": bool(ai_day_plans),
     }
 
-    # 10. AI Polish (Gemini) — safely enrich descriptions without altering factual data
-    try:
-        from services.llm_service import polish_itinerary_with_llm
-        trip_result = polish_itinerary_with_llm(trip_result)
-    except Exception as e:
-        trip_result["llm_polished"] = False
-        trip_result["llm_warning"] = "AI enrichment skipped due to internal error."
+    if not ai_day_plans:
+        # Keep the existing AI enrichment as a fallback if planning is unavailable.
+        try:
+            from services.llm_service import polish_itinerary_with_llm
+            trip_result = polish_itinerary_with_llm(trip_result)
+        except Exception as e:
+            logger.warning("AI itinerary enrichment failed: %s", type(e).__name__)
+            trip_result["llm_polished"] = False
+            trip_result["llm_warning"] = "AI enhancement unavailable. Showing verified database itinerary."
 
     return trip_result
 
@@ -519,3 +587,9 @@ def build_itinerary(*args, **kwargs) -> dict:
             if i < len(keys):
                 kwargs[keys[i]] = val
     return generate_itinerary(**kwargs)
+
+
+normalize_itinerary_event = normalize_event
+
+
+normalize_itinerary_event = normalize_event

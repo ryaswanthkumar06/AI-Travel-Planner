@@ -217,7 +217,7 @@ with left_col:
         else:
             for _, h in hotels_df.head(3).iterrows():
                 img = get_hotel_photo(h.get("name", ""), city_name=ctx_city, category=h.get("category", "hotel"))
-                maps_url = get_google_maps_search_url(f"{h['name']}, {ctx_city}", h.get("latitude"), h.get("longitude"))
+                maps_url = get_google_maps_search_url(f"{h['name']}, {ctx_city}, India", h.get("latitude"), h.get("longitude"))
                 img_html = render_card_image_html(img, h['name'], height_px=95, border_radius="10px", category_icon="🏨")
                 st.markdown(textwrap.dedent(f"""
                 <div class="place-card" style="display:flex;gap:12px;align-items:center;">
@@ -226,18 +226,18 @@ with left_col:
                     </div>
                     <div class="place-card-body" style="padding:4px 0;">
                         <p class="place-card-name" style="margin:0 0 4px;">{h['name']}</p>
-                        <p class="place-card-sub" style="margin:0 0 4px;">📍 {h.get('address', ctx_city)} · {h.get('category','Mid-range')}</p>
-                        <p class="place-card-meta" style="margin:0;">⭐ {h.get('rating',4.2)} &nbsp;·&nbsp; ₹{h.get('price_per_night',3000):,.0f}/night</p>
+                        <p class="place-card-sub" style="margin:0 0 4px;">📍 {h.get('address', ctx_city)} · {h.get('category','Luxury')}</p>
+                        <p class="place-card-meta" style="margin:0;">⭐ {h.get('rating',4.5)} &nbsp;·&nbsp; ₹{h.get('price_per_night',3000):,.0f}/night</p>
                     </div>
                 </div>
                 """).strip(), unsafe_allow_html=True)
                 hc1, hc2 = st.columns(2, gap="small")
                 with hc1:
-                    if st.button("View", key=f"home_hv_{h['name']}_{_}", use_container_width=True):
+                    if st.button("🔍 Explore", key=f"home_hv_{h['name']}_{_}", use_container_width=True):
                         st.session_state["explore_city"] = ctx_city
                         st.switch_page("pages/explore.py")
                 with hc2:
-                    st.link_button("📍 Maps", maps_url, use_container_width=True)
+                    st.link_button("📍 Direct Location", maps_url, use_container_width=True)
 
     with rest_col:
         st.markdown(f"<p class='section-hdr'>🍽️ Popular Restaurants in {ctx_city}</p>", unsafe_allow_html=True)
@@ -251,7 +251,7 @@ with left_col:
         else:
             for _, r in rest_df.head(3).iterrows():
                 img = get_restaurant_photo(r.get("name", ""), city_name=ctx_city, cuisine=r.get("cuisine", ""))
-                maps_url = get_google_maps_search_url(f"{r['name']}, {ctx_city}", r.get("latitude"), r.get("longitude"))
+                maps_url = get_google_maps_search_url(f"{r['name']}, {ctx_city}, India", r.get("latitude"), r.get("longitude"))
                 img_html = render_card_image_html(img, r['name'], height_px=95, border_radius="10px", category_icon="🍽️")
                 st.markdown(textwrap.dedent(f"""
                 <div class="place-card" style="display:flex;gap:12px;align-items:center;">
@@ -261,17 +261,17 @@ with left_col:
                     <div class="place-card-body" style="padding:4px 0;">
                         <p class="place-card-name" style="margin:0 0 4px;">{r['name']}</p>
                         <p class="place-card-sub" style="margin:0 0 4px;">🍱 {r.get('cuisine','Multi')} · {r.get('food_type','Multi')}</p>
-                        <p class="place-card-meta" style="margin:0;">⭐ {r.get('rating',4.3)} &nbsp;·&nbsp; {r.get('price_range','Budget')}</p>
+                        <p class="place-card-meta" style="margin:0;">⭐ {r.get('rating',4.4)} &nbsp;·&nbsp; {r.get('price_range','Mid-range')}</p>
                     </div>
                 </div>
                 """).strip(), unsafe_allow_html=True)
                 rc1, rc2 = st.columns(2, gap="small")
                 with rc1:
-                    if st.button("View", key=f"home_rv_{r['name']}_{_}", use_container_width=True):
+                    if st.button("🔍 Explore", key=f"home_rv_{r['name']}_{_}", use_container_width=True):
                         st.session_state["explore_city"] = ctx_city
                         st.switch_page("pages/explore.py")
                 with rc2:
-                    st.link_button("📍 Maps", maps_url, use_container_width=True)
+                    st.link_button("📍 Direct Location", maps_url, use_container_width=True)
 
     st.markdown("<hr class='section-divider'>", unsafe_allow_html=True)
 

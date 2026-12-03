@@ -17,6 +17,7 @@ from services.photo_service import (
     get_place_photo,
     get_place_photos,
     get_place_details_with_photos,
+    get_live_place_rating,
     is_api_configured,
     render_card_image_html,
     _fetch_places_new,
@@ -88,6 +89,11 @@ def search_places(query: str, city_name: str = "", category: str = "") -> list:
 def get_place_details(place_id: str, place_name: str = "", city_name: str = "") -> dict:
     """Retrieves full details for a given place."""
     return resolve_place_photo(place_name or place_id, city_name=city_name)
+
+
+def get_place_rating(place_name: str, city_name: str = "") -> dict:
+    """Returns live Google Maps rating or verified dataset rating for a place."""
+    return get_live_place_rating(place_name, city_name=city_name)
 
 
 def clear_cache():

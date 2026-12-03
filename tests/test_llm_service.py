@@ -1,6 +1,6 @@
 """
-Unit & Integration Tests for Gemini AI Integration (Phase 1)
-All HTTP requests to Gemini are mocked using unittest.mock. No real API calls are executed.
+Unit & Integration Tests for Groq AI Integration (Phase 1)
+All HTTP requests to Groq are mocked using unittest.mock. No real API calls are executed.
 """
 
 import os
@@ -11,14 +11,15 @@ import requests
 from unittest.mock import patch, MagicMock
 
 from services.llm_service import (
-    get_gemini_api_key,
-    get_gemini_model,
-    get_gemini_endpoint,
-    is_gemini_configured,
-    call_gemini_api,
+    get_groq_api_key,
+    get_groq_model,
+    is_groq_configured,
+    call_groq_api,
     polish_itinerary_with_llm,
-    query_gemini_assistant,
-    DEFAULT_GEMINI_MODEL
+    query_groq_assistant,
+    plan_attractions_with_llm,
+    DEFAULT_GROQ_MODEL,
+    GROQ_API_URL,
 )
 from services.itinerary_service import generate_itinerary
 
@@ -147,19 +148,13 @@ def sample_itinerary():
     }
 
 
-def make_mock_gemini_response(status_code=200, text_content=None, json_dict=None):
+def make_mock_groq_response(status_code=200, text_content=None, json_dict=None):
     """Helper to build a mock requests.Response object."""
     mock_resp = MagicMock()
     mock_resp.status_code = status_code
     if text_content is not None:
         mock_resp.json.return_value = {
-            "candidates": [
-                {
-                    "content": {
-                        "parts": [{"text": text_content}]
-                    }
-                }
-            ]
+            "choices": [{"message": {"content": text_content}}]
         }
     elif json_dict is not None:
         mock_resp.json.return_value = json_dict
@@ -173,12 +168,10 @@ def make_mock_gemini_response(status_code=200, text_content=None, json_dict=None
 # ----------------------------------------------------------------------
 
 def test_missing_api_key(sample_itinerary, monkeypatch):
-    """Ensures Gemini is not called if API key is missing."""
-    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.delenv("LLM_API_KEY", raising=False)
-
-    assert not is_gemini_configured()
-    assert get_gemini_api_key() == ""
+    """Ensures Groq is not called if API key is missing."""
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert not is_groq_configured()
+    assert get_groq_api_key() == ""
 
     with patch("requests.post") as mock_post:
         result = polish_itinerary_with_llm(sample_itinerary)
@@ -188,9 +181,9 @@ def test_missing_api_key(sample_itinerary, monkeypatch):
 
 
 def test_placeholder_api_key(sample_itinerary, monkeypatch):
-    """Ensures placeholders like 'your_gemini_api_key_here' are treated as missing."""
-    monkeypatch.setenv("GEMINI_API_KEY", "your_gemini_api_key_here")
-    assert not is_gemini_configured()
+    """Ensures placeholders like 'your_groq_api_key_here' are treated as missing."""
+    monkeypatch.setenv("GROQ_API_KEY", "your_groq_api_key_here")
+    assert not is_groq_configured()
 
     with patch("requests.post") as mock_post:
         result = polish_itinerary_with_llm(sample_itinerary)
@@ -200,58 +193,126 @@ def test_placeholder_api_key(sample_itinerary, monkeypatch):
 
 def test_api_key_acceptance_does_not_enforce_arbitrary_prefix(monkeypatch):
     """
-    Ensures get_gemini_api_key and is_gemini_configured do NOT reject valid Google AI
-    Studio authorization keys based on an assumed or hardcoded key prefix.
+    Ensures Groq keys are not rejected based on an assumed or hardcoded prefix.
     """
     for candidate in [
-        "AQ.Ab8RN6-MockArbitraryTokenFormat-xyz",
-        "AIzaSyD-ExampleGoogleAIStudioKey998877",
-        "custom_google_authorization_token_abc123"
+        "gsk_mock_arbitrary_token_format_xyz",
+        "custom_groq_authorization_token_abc123"
     ]:
-        monkeypatch.setenv("GEMINI_API_KEY", candidate)
-        assert is_gemini_configured() is True
-        assert get_gemini_api_key() == candidate
+        monkeypatch.setenv("GROQ_API_KEY", candidate)
+        assert is_groq_configured() is True
+        assert get_groq_api_key() == candidate
 
 
 def test_configurable_model_selection(monkeypatch):
-    """Verifies GEMINI_MODEL env var controls the model endpoint."""
-    monkeypatch.delenv("GEMINI_MODEL", raising=False)
-    assert get_gemini_model() == DEFAULT_GEMINI_MODEL
-    assert f"/models/{DEFAULT_GEMINI_MODEL}:generateContent" in get_gemini_endpoint()
+    """Verifies GROQ_MODEL env var controls the selected chat model."""
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
+    assert get_groq_model() == DEFAULT_GROQ_MODEL
 
-    monkeypatch.setenv("GEMINI_MODEL", "gemini-custom-test")
-    assert get_gemini_model() == "gemini-custom-test"
-    assert "/models/gemini-custom-test:generateContent" in get_gemini_endpoint()
+    monkeypatch.setenv("GROQ_MODEL", "custom-groq-model")
+    assert get_groq_model() == "custom-groq-model"
+
+
+def test_ai_planner_uses_only_verified_attraction_ids(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
+    attractions = [
+        {"id": 101, "name": "Baga Beach", "category": "Beach"},
+        {"id": 102, "name": "Fort Aguada", "category": "Historical"},
+        {"id": 103, "name": "Dudhsagar Falls", "category": "Nature"},
+    ]
+    plan = {
+        "days": [
+            {
+                "day": 1,
+                "theme": "Coast and heritage",
+                "travel_tip": "Bring water.",
+                "attractions": [
+                    {"id": 102, "why_recommended": "Matches your history interest."},
+                    {"id": 101, "why_recommended": "A relaxed start by the sea."},
+                ],
+            },
+            {
+                "day": 2,
+                "theme": "Waterfall adventure",
+                "travel_tip": "Wear comfortable shoes.",
+                "attractions": [
+                    {"id": 103, "why_recommended": "A nature-focused day."},
+                ],
+            },
+        ]
+    }
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(plan))
+
+    with patch("requests.post", return_value=mock_resp) as mock_post:
+        result = plan_attractions_with_llm(
+            attractions=attractions,
+            days=2,
+            attractions_per_day=2,
+            interests=["History", "Nature"],
+            travel_style="Balanced",
+            budget=20000,
+        )
+
+    assert result is not None
+    assert [item["id"] for item in result[0]["attractions"]] == ["102", "101"]
+    assert result[1]["travel_tip"] == "Wear comfortable shoes."
+    prompt = mock_post.call_args.kwargs["json"]["messages"][0]["content"]
+    assert "Baga Beach" in prompt
+    assert "exactly 3 different attractions" in prompt
+
+
+def test_ai_planner_rejects_unknown_attraction_id(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
+    invalid_plan = {
+        "days": [
+            {"day": 1, "attractions": [{"id": 999, "why_recommended": "Not verified."}]},
+        ]
+    }
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(invalid_plan))
+
+    with patch("requests.post", return_value=mock_resp):
+        result = plan_attractions_with_llm(
+            attractions=[{"id": 101, "name": "Baga Beach"}],
+            days=1,
+            attractions_per_day=1,
+            interests=["Beaches"],
+            travel_style="Relaxed",
+            budget=10000,
+        )
+
+    assert result is None
 
 
 def test_secure_header_usage(monkeypatch):
-    """Verifies API key is sent via x-goog-api-key header and NOT in the URL."""
-    fake_key = "AIzaSyTestSecretKey12345"
-    monkeypatch.setenv("GEMINI_API_KEY", fake_key)
+    """Verifies the API key uses bearer auth and is not included in the URL."""
+    fake_key = "gsk_mock_secret_key"
+    monkeypatch.setenv("GROQ_API_KEY", fake_key)
 
-    mock_resp = make_mock_gemini_response(200, text_content="AI answer")
+    mock_resp = make_mock_groq_response(200, text_content="AI answer")
     with patch("requests.post", return_value=mock_resp) as mock_post:
-        call_gemini_api("Hello")
+        call_groq_api("Hello", json_mode=True)
         assert mock_post.called
         call_args = mock_post.call_args
 
+        assert call_args.args[0] == GROQ_API_URL
         # URL must NOT contain the key
         url = call_args[0][0]
-        assert "key=" not in url
         assert fake_key not in url
 
-        # Headers must contain x-goog-api-key
+        # Headers must contain bearer authentication
         headers = call_args[1]["headers"]
-        assert headers.get("x-goog-api-key") == fake_key
+        assert headers.get("Authorization") == f"Bearer {fake_key}"
+        assert call_args[1]["json"]["model"] == DEFAULT_GROQ_MODEL
+        assert call_args[1]["json"]["response_format"] == {"type": "json_object"}
 
 
 # ----------------------------------------------------------------------
 # 2. Itinerary Enrichment & Event Matching Tests
 # ----------------------------------------------------------------------
 
-def test_valid_gemini_response_enrichment(sample_itinerary, monkeypatch):
+def test_valid_groq_response_enrichment(sample_itinerary, monkeypatch):
     """Tests successful enrichment with descriptions, why_recommended, and travel tips."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_mock_key_12345")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_mock_key_12345")
 
     llm_payload = {
         "itinerary": [
@@ -291,7 +352,7 @@ def test_valid_gemini_response_enrichment(sample_itinerary, monkeypatch):
         ]
     }
 
-    mock_resp = make_mock_gemini_response(200, text_content=json.dumps(llm_payload))
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(llm_payload))
 
     with patch("requests.post", return_value=mock_resp):
         enriched = polish_itinerary_with_llm(sample_itinerary)
@@ -320,7 +381,7 @@ def test_factual_fields_preserved_after_enrichment(sample_itinerary, monkeypatch
     CRITICAL: Validates that IDs, coordinates, prices, ratings, durations,
     hotel, weather, budget, and safety data remain STRICTLY unchanged.
     """
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_mock_key_12345")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_mock_key_12345")
     original = copy.deepcopy(sample_itinerary)
 
     llm_payload = {
@@ -340,7 +401,7 @@ def test_factual_fields_preserved_after_enrichment(sample_itinerary, monkeypatch
             }
         ]
     }
-    mock_resp = make_mock_gemini_response(200, text_content=json.dumps(llm_payload))
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(llm_payload))
 
     with patch("requests.post", return_value=mock_resp):
         enriched = polish_itinerary_with_llm(sample_itinerary)
@@ -388,7 +449,7 @@ def test_event_matching_strictly_by_type_and_id(monkeypatch):
     Ensures that an Attraction and a Restaurant sharing the same ID (e.g. id=10)
     are matched to their respective types and not cross-contaminated.
     """
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_mock_key_12345")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_mock_key_12345")
 
     itinerary_with_collision = {
         "destination": "Delhi",
@@ -437,7 +498,7 @@ def test_event_matching_strictly_by_type_and_id(monkeypatch):
         ]
     }
 
-    mock_resp = make_mock_gemini_response(200, text_content=json.dumps(llm_payload))
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(llm_payload))
 
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(itinerary_with_collision)
@@ -455,10 +516,10 @@ def test_event_matching_strictly_by_type_and_id(monkeypatch):
 
 def test_invalid_api_key_response_403(sample_itinerary, monkeypatch):
     """Tests HTTP 403 Forbidden falls back to database itinerary."""
-    monkeypatch.setenv("GEMINI_API_KEY", "invalid_key_403")
+    monkeypatch.setenv("GROQ_API_KEY", "invalid_key_403")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
-    mock_resp = make_mock_gemini_response(403)
+    mock_resp = make_mock_groq_response(403)
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(sample_itinerary)
         assert res["llm_polished"] is False
@@ -467,10 +528,10 @@ def test_invalid_api_key_response_403(sample_itinerary, monkeypatch):
 
 def test_rate_limit_response_429(sample_itinerary, monkeypatch):
     """Tests HTTP 429 Rate Limit falls back gracefully."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
-    mock_resp = make_mock_gemini_response(429)
+    mock_resp = make_mock_groq_response(429)
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(sample_itinerary)
         assert res["llm_polished"] is False
@@ -479,10 +540,10 @@ def test_rate_limit_response_429(sample_itinerary, monkeypatch):
 
 def test_server_error_response_500(sample_itinerary, monkeypatch):
     """Tests HTTP 500 Server Error falls back gracefully."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
-    mock_resp = make_mock_gemini_response(500)
+    mock_resp = make_mock_groq_response(500)
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(sample_itinerary)
         assert res["llm_polished"] is False
@@ -491,7 +552,7 @@ def test_server_error_response_500(sample_itinerary, monkeypatch):
 
 def test_request_timeout(sample_itinerary, monkeypatch):
     """Tests network request timeout falls back without crashing."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
     with patch("requests.post", side_effect=requests.exceptions.Timeout("Read timeout")):
@@ -501,23 +562,23 @@ def test_request_timeout(sample_itinerary, monkeypatch):
 
 
 def test_invalid_json_response(sample_itinerary, monkeypatch):
-    """Tests invalid JSON returned by Gemini falls back gracefully."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    """Tests invalid JSON returned by Groq falls back gracefully."""
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
-    mock_resp = make_mock_gemini_response(200, text_content="Not JSON at all! {invalid syntax")
+    mock_resp = make_mock_groq_response(200, text_content="Not JSON at all! {invalid syntax")
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(sample_itinerary)
         assert res["llm_polished"] is False
         assert res["itinerary"][0]["events"][0]["description"] == original_desc
 
 
-def test_empty_gemini_response(sample_itinerary, monkeypatch):
+def test_empty_groq_response(sample_itinerary, monkeypatch):
     """Tests HTTP 200 with empty candidate parts falls back gracefully."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     original_desc = sample_itinerary["itinerary"][0]["events"][0]["description"]
 
-    mock_resp = make_mock_gemini_response(200, json_dict={"candidates": []})
+    mock_resp = make_mock_groq_response(200, json_dict={"choices": []})
     with patch("requests.post", return_value=mock_resp):
         res = polish_itinerary_with_llm(sample_itinerary)
         assert res["llm_polished"] is False
@@ -530,36 +591,59 @@ def test_empty_gemini_response(sample_itinerary, monkeypatch):
 
 def test_assistant_query_success(monkeypatch):
     """Tests assistant query returns formatted markdown answer."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
     expected_answer = "Here are the top 3 spots in Goa: 1. Baga Beach 2. Fort Aguada 3. Dudhsagar Falls"
 
-    mock_resp = make_mock_gemini_response(200, text_content=expected_answer)
+    mock_resp = make_mock_groq_response(200, text_content=expected_answer)
     with patch("requests.post", return_value=mock_resp):
-        resp = query_gemini_assistant("Best places in Goa?")
+        resp = query_groq_assistant("Best places in Goa?")
         assert resp == expected_answer
 
 
 def test_assistant_query_failure_returns_none(monkeypatch):
-    """Tests assistant query returns None on failure to trigger local rule-engine."""
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key")
+    """Tests assistant query reports service failure for the UI to handle."""
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
 
     with patch("requests.post", side_effect=requests.exceptions.RequestException("Network down")):
-        resp = query_gemini_assistant("Best places in Goa?")
+        resp = query_groq_assistant("Best places in Goa?")
         assert resp is None
+
+
+def test_assistant_query_sends_recent_conversation(monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key")
+    mock_resp = make_mock_groq_response(200, text_content="AI follow-up")
+    history = [
+        {"role": "user", "content": "I want a beach trip."},
+        {"role": "assistant", "content": "Which destination are you considering?"},
+    ]
+
+    with patch("requests.post", return_value=mock_resp) as mock_post:
+        response = query_groq_assistant(
+            "Goa. What should I see?",
+            history=history,
+        )
+
+    messages = mock_post.call_args.kwargs["json"]["messages"]
+    assert response == "AI follow-up"
+    assert messages[0]["role"] == "system"
+    assert messages[1:3] == history
+    assert messages[-1]["role"] == "user"
+    assert messages[-1]["content"].startswith("Goa. What should I see?")
+    assert messages[-1]["content"].endswith("Travel context:\n{}")
 
 
 # ----------------------------------------------------------------------
 # 5. Integration Tests with generate_itinerary()
 # ----------------------------------------------------------------------
 
-def test_integration_generate_itinerary_with_failing_gemini(monkeypatch):
+def test_integration_generate_itinerary_with_failing_groq(monkeypatch):
     """
-    Integration test: Calling generate_itinerary() when Gemini fails must still
+    Integration test: Calling generate_itinerary() when Groq fails must still
     succeed and return the verified database-generated itinerary with llm_polished=False.
     """
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key_failing")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key_failing")
 
-    mock_resp = make_mock_gemini_response(500)
+    mock_resp = make_mock_groq_response(500)
     with patch("requests.post", return_value=mock_resp):
         trip = generate_itinerary(destination="Goa", days=2, budget=20000.0)
 
@@ -572,12 +656,12 @@ def test_integration_generate_itinerary_with_failing_gemini(monkeypatch):
         assert trip["safety_status"] in ["Safe", "Caution", "High Risk"]
 
 
-def test_integration_generate_itinerary_with_successful_gemini(monkeypatch):
+def test_integration_generate_itinerary_with_successful_groq(monkeypatch):
     """
-    Integration test: Calling generate_itinerary() when Gemini succeeds must
+    Integration test: Calling generate_itinerary() when Groq succeeds must
     mark llm_polished=True and preserve all coordinates and factual fields.
     """
-    monkeypatch.setenv("GEMINI_API_KEY", "valid_key_working")
+    monkeypatch.setenv("GROQ_API_KEY", "valid_key_working")
 
     llm_payload = {
         "itinerary": [
@@ -596,7 +680,7 @@ def test_integration_generate_itinerary_with_successful_gemini(monkeypatch):
             }
         ]
     }
-    mock_resp = make_mock_gemini_response(200, text_content=json.dumps(llm_payload))
+    mock_resp = make_mock_groq_response(200, text_content=json.dumps(llm_payload))
 
     with patch("requests.post", return_value=mock_resp):
         trip = generate_itinerary(destination="Goa", days=1, budget=20000.0)
@@ -616,3 +700,44 @@ def test_integration_generate_itinerary_with_successful_gemini(monkeypatch):
         assert enriched_event["latitude"] == 15.4920
         assert enriched_event["longitude"] == 73.7737
         assert enriched_event["cost"] == 25.0
+
+
+def test_integration_generate_itinerary_uses_ai_selected_attractions(monkeypatch):
+    def make_ai_plan(**kwargs):
+        candidates = kwargs["attractions"]
+        selected = candidates[:min(kwargs["days"] * kwargs["attractions_per_day"], len(candidates))]
+        per_day = kwargs["attractions_per_day"]
+        return [
+            {
+                "day": day_number,
+                "theme": "AI-curated coastal highlights",
+                "travel_tip": "Start early to avoid the midday heat.",
+                "attractions": [
+                    {"id": str(attraction["id"]), "why_recommended": "Selected for your trip interests."}
+                    for attraction in selected[(day_number - 1) * per_day:day_number * per_day]
+                ],
+            }
+            for day_number in range(1, kwargs["days"] + 1)
+        ]
+
+    monkeypatch.setattr("services.llm_service.plan_attractions_with_llm", make_ai_plan)
+
+    trip = generate_itinerary(
+        destination="Goa",
+        days=1,
+        budget=20000.0,
+        travel_style="Relaxed",
+        interests=["Beaches"],
+    )
+
+    planned_events = [
+        event for event in trip["itinerary"][0]["events"]
+        if event.get("type") == "Attraction"
+    ]
+    assert trip["success"] is True
+    assert trip["llm_planned"] is True
+    assert trip["itinerary"][0]["theme"] == "AI-curated coastal highlights"
+    assert trip["itinerary"][0]["travel_tip"] == "Start early to avoid the midday heat."
+    assert planned_events
+    assert all(event["why_recommended"] == "Selected for your trip interests." for event in planned_events)
+    assert trip.get("llm_polished") is not True

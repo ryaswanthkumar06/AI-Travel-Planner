@@ -1,14 +1,29 @@
 import urllib.parse
 
-def get_google_maps_search_url(query: str, lat: float = None, lng: float = None) -> str:
+def get_google_maps_search_url(query: str = "", lat: float = None, lng: float = None) -> str:
     """
-    Generates a Google Maps search URL.
-    If coordinates are provided, centers or targets exact lat,lng.
+    Generates a Google Maps URL for the exact direct location.
+    - If valid coordinates (lat, lng) are provided:
+      Opens the exact direct coordinate pin on Google Maps (with label if query provided).
+    - If only query is provided:
+      Searches for the specific place name on Google Maps.
     """
+    valid_coords = False
+    f_lat, f_lng = 0.0, 0.0
     if lat is not None and lng is not None:
-        q = f"{query} {lat},{lng}" if query else f"{lat},{lng}"
-    else:
-        q = query or ""
+        try:
+            f_lat, f_lng = float(lat), float(lng)
+            if -90 <= f_lat <= 90 and -180 <= f_lng <= 180 and not (f_lat == 0.0 and f_lng == 0.0):
+                valid_coords = True
+        except (ValueError, TypeError):
+            valid_coords = False
+
+    if valid_coords:
+        # Exact direct geographical coordinate pin on Google Maps
+        # Official cross-platform Google Maps URL API for exact coordinate pin placement
+        return f"https://www.google.com/maps/search/?api=1&query={f_lat:.6f},{f_lng:.6f}"
+
+    q = str(query or "").strip()
     encoded = urllib.parse.quote_plus(q)
     return f"https://www.google.com/maps/search/?api=1&query={encoded}"
 

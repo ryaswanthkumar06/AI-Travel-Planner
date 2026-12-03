@@ -3,9 +3,43 @@ import os
 from utils.data_validator import validate_dataframe
 
 DATA_DIR = "data"
+REQUIRED_DATASETS = ("cities.csv", "attractions.csv", "hotels.csv", "restaurants.csv", "accident_zones.csv")
+_MEMORY_CACHE = {}
 
-def load_dataset_raw(filename):
-    """Loads a CSV file from data folder. Returns DataFrame or empty DataFrame if not found."""
+
+def ensure_datasets_seeded() -> bool:
+    """
+    Idempotently seeds CSV datasets only if any required dataset file is missing or empty.
+    Never overwrites existing populated datasets or touches the SQLite user database.
+    Returns True if seeding was executed, False if datasets were already present.
+    """
+    missing_or_empty = any(
+        not os.path.exists(os.path.join(DATA_DIR, fname))
+        or os.path.getsize(os.path.join(DATA_DIR, fname)) == 0
+        for fname in REQUIRED_DATASETS
+    )
+    if not missing_or_empty:
+        return False
+
+    import importlib
+    import sys
+
+    if "data.db_seeder" in sys.modules:
+        importlib.reload(sys.modules["data.db_seeder"])
+    else:
+        import data.db_seeder  # noqa: F401
+    clear_data_cache()
+    return True
+
+try:
+    import streamlit as st
+    _st_cache = st.cache_data(show_spinner=False)
+except Exception:
+    def _st_cache(func):
+        return func
+
+@_st_cache
+def _load_cached_raw(filename):
     path = os.path.join(DATA_DIR, filename)
     if os.path.exists(path):
         try:
@@ -14,16 +48,42 @@ def load_dataset_raw(filename):
             return pd.DataFrame()
     return pd.DataFrame()
 
-def get_verified_data(filename, dataset_type):
-    """Loads a CSV file, runs validation, and returns the valid DataFrame only."""
-    df = load_dataset_raw(filename)
+def load_dataset_raw(filename):
+    """Loads a CSV file from data folder with high-performance caching."""
+    if filename in _MEMORY_CACHE.get("raw", {}):
+        return _MEMORY_CACHE["raw"][filename].copy()
+    df = _load_cached_raw(filename)
+    _MEMORY_CACHE.setdefault("raw", {})[filename] = df
+    return df.copy()
+
+@_st_cache
+def _validate_and_cache(filename, dataset_type):
+    df = _load_cached_raw(filename)
     validation = validate_dataframe(df, dataset_type)
     return validation["valid_df"]
+
+def get_verified_data(filename, dataset_type):
+    """Loads a CSV file, runs validation once, and returns the cached valid DataFrame."""
+    key = f"{filename}_{dataset_type}"
+    if key in _MEMORY_CACHE.get("verified", {}):
+        return _MEMORY_CACHE["verified"][key].copy()
+    res = _validate_and_cache(filename, dataset_type)
+    _MEMORY_CACHE.setdefault("verified", {})[key] = res
+    return res.copy()
 
 def get_validation_report(filename, dataset_type):
     """Loads a CSV file and returns the full validation dictionary."""
     df = load_dataset_raw(filename)
     return validate_dataframe(df, dataset_type)
+
+def clear_data_cache():
+    """Clears both Streamlit and in-memory data caches."""
+    _MEMORY_CACHE.clear()
+    try:
+        import streamlit as st
+        st.cache_data.clear()
+    except Exception:
+        pass
 
 CITY_ALIASES = {
     # Bengaluru / Bangalore variants — CSV stores as "Bengaluru"
@@ -50,6 +110,12 @@ CITY_ALIASES = {
     "pondy":        "Pondicherry",
     # Coorg — CSV stores as "Coorg"
     "kodagu":       "Coorg",
+    # Ooty variants
+    "udhagamandalam": "Ooty",
+    "ootacamund":   "Ooty",
+    # Kodaikanal variants
+    "kadaikanal":   "Kodaikanal",
+    "kodai":        "Kodaikanal",
     # Varanasi — CSV stores as "Varanasi"
     "banaras":      "Varanasi",
     "benares":      "Varanasi",

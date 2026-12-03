@@ -17,8 +17,10 @@ from services.photo_service import (
     get_place_photo,
     get_place_photos,
     get_place_details_with_photos,
+    get_live_place_rating,
     is_api_configured,
     render_card_image_html,
+    to_browser_image_src,
     clear_cache
 )
 from services.image_service import (
@@ -55,18 +57,18 @@ def get_attraction_image(category_name: str = "", attraction_name: str = "", cit
     """Retrieves an authentic attraction photo."""
     if attraction_name:
         return get_attraction_photo(attraction_name, city_name=city_name, category=category_name)
-    return _get_curated_attr_img(category_name, attraction_name)
+    return _get_curated_attr_img(category_name, attraction_name=attraction_name, city_name=city_name)
 
 
 def get_hotel_image(category_name: str = "", hotel_name: str = "", city_name: str = "") -> str:
     """Retrieves an authentic hotel photo."""
     if hotel_name:
         return get_hotel_photo(hotel_name, city_name=city_name, category=category_name)
-    return _get_curated_hotel_img(category_name)
+    return _get_curated_hotel_img(category_name, hotel_name=hotel_name, city_name=city_name)
 
 
 def get_restaurant_image(cuisine_name: str = "", restaurant_name: str = "", city_name: str = "") -> str:
     """Retrieves an authentic restaurant photo."""
     if restaurant_name:
         return get_restaurant_photo(restaurant_name, city_name=city_name, cuisine=cuisine_name)
-    return _get_curated_rest_img(cuisine_name)
+    return _get_curated_rest_img(cuisine_name, restaurant_name=restaurant_name, city_name=city_name)

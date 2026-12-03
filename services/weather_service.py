@@ -2,10 +2,11 @@ import os
 import requests
 import time
 from dotenv import load_dotenv
+from utils.config import get_secret
 
 load_dotenv()
 
-OPENWEATHER_API_KEY = os.getenv("OPENWEATHER_API_KEY", "")
+OPENWEATHER_API_KEY = get_secret("OPENWEATHER_API_KEY", "")
 
 WEATHER_CACHE = {}
 CACHE_DURATION_SECONDS = 3600  # 1 hour

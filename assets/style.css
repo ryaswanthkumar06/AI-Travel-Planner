@@ -146,6 +146,9 @@ li { color: rgba(255,255,255,0.85) !important; }
    SIDEBAR — DARK NAVY + SUNSET ACCENTS
    ================================================================ */
 section[data-testid="stSidebar"] {
+  min-width: 275px !important;
+  max-width: 300px !important;
+  width: 280px !important;
   background: linear-gradient(180deg, #0F1623 0%, #111B2E 60%, #0A1020 100%) !important;
   border-right: 1px solid rgba(255,122,89,0.12) !important;
   box-shadow: 4px 0 32px rgba(0,0,0,0.35) !important;
@@ -165,20 +168,30 @@ section[data-testid="stSidebar"] b {
   text-shadow: none !important;
 }
 
-/* Sidebar nav links */
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a,
-section[data-testid="stSidebar"] [data-testid="stSidebarNav"] span {
-  color: rgba(255,255,255,0.70) !important;
-  font-weight: 500 !important;
-  font-size: 0.90rem !important;
+/* Sidebar nav links — prevent text truncation and ellipsis */
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a {
+  color: rgba(255,255,255,0.75) !important;
+  font-weight: 600 !important;
+  font-size: 0.92rem !important;
   text-decoration: none !important;
   border-radius: var(--radius-sm) !important;
-  padding: 10px 14px !important;
+  padding: 10px 16px !important;
   display: flex !important;
   align-items: center !important;
-  gap: 9px !important;
-  margin-bottom: 3px !important;
+  gap: 10px !important;
+  margin-bottom: 4px !important;
   transition: all 0.22s ease !important;
+  white-space: nowrap !important;
+}
+
+section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a span {
+  padding: 0 !important;
+  display: inline !important;
+  font-size: 0.92rem !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+  text-overflow: clip !important;
+  overflow: visible !important;
 }
 
 section[data-testid="stSidebar"] [data-testid="stSidebarNav"] a:hover {
@@ -1035,21 +1048,39 @@ hr.section-divider {
 .risk-medium { background:rgba(212,136,6,0.22); border:1px solid rgba(212,136,6,0.45); border-radius:999px; padding:2px 10px; font-size:0.74rem; font-weight:700; color:#FFB347 !important; }
 .risk-low    { background:rgba(45,157,110,0.22); border:1px solid rgba(45,157,110,0.45); border-radius:999px; padding:2px 10px; font-size:0.74rem; font-weight:700; color:#6DEBA5 !important; }
 
-/* FIX 10: Destination card CSS — ensure cards always look great */
+/* FIX 10: Destination card CSS — Modern Sunset Glassmorphism */
 .dest-card {
-  background: rgba(16,24,43,0.72);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 14px;
-  overflow: hidden;
-  transition: transform 0.22s, box-shadow 0.22s;
+  background: linear-gradient(135deg, rgba(23, 36, 61, 0.75) 0%, rgba(16, 24, 43, 0.85) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease !important;
   cursor: pointer;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 .dest-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0,0,0,0.38), 0 0 0 1px rgba(255,122,89,0.30);
+  transform: translateY(-6px) !important;
+  border-color: rgba(255, 122, 89, 0.50) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 122, 89, 0.22) !important;
+}
+.dest-card:hover .dest-card-img,
+.dest-card:hover .img-card-container img,
+.dest-card:hover .img-zoom-hover {
+  transform: scale(1.06) !important;
+  filter: brightness(1.08) !important;
 }
 .dest-card-img {
-  width: 100%; height: 155px; object-fit: cover; display: block;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease !important;
 }
 .img-fallback {
   width: 100%; height: 155px;
@@ -1057,28 +1088,650 @@ hr.section-divider {
   display: flex; align-items: center; justify-content: center;
   font-size: 1.8rem; color: rgba(255,255,255,0.70) !important;
 }
-.dest-card-body   { padding: 10px 12px 12px; }
-.dest-card-city   { font-family:'Outfit',sans-serif; font-weight:800; font-size:0.92rem; color:#FFFFFF !important; margin:0 0 2px; }
-.dest-card-state  { font-size:0.72rem; color:rgba(255,255,255,0.50) !important; margin:0 0 5px; }
-.dest-card-desc   { font-size:0.74rem; color:rgba(255,255,255,0.62) !important; margin:0 0 6px; line-height:1.4; }
-.dest-card-meta   { font-size:0.74rem; color:rgba(255,255,255,0.55) !important; margin:0 0 2px; }
-.dest-rating      { font-size:0.78rem; font-weight:700; color:#FFD166 !important; }
-.dest-reviews     { font-size:0.72rem; color:rgba(255,255,255,0.42) !important; }
+.dest-card-body   { padding: 12px 14px 14px; flex: 1; display: flex; flex-direction: column; }
+.dest-card-city   { font-family:'Outfit',sans-serif; font-weight:800; font-size:0.96rem; color:#FFFFFF !important; margin:0 0 2px; }
+.dest-card-state  { font-size:0.75rem; color:rgba(255,255,255,0.55) !important; margin:0 0 6px; }
+.dest-card-desc   { font-size:0.75rem; color:rgba(255,255,255,0.68) !important; margin:0 0 6px; line-height:1.45; }
+.dest-card-meta   { font-size:0.75rem; color:rgba(255,255,255,0.58) !important; margin:0 0 2px; }
+.dest-rating      { font-size:0.80rem; font-weight:700; color:#FFD166 !important; }
+.dest-reviews     { font-size:0.74rem; color:rgba(255,255,255,0.45) !important; }
 
 /* Place cards (hotel / restaurant) */
 .place-card {
-  background: rgba(255,255,255,0.09);
-  border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 12px;
-  display: flex; align-items: center; gap: 12px;
-  overflow: hidden; margin-bottom: 10px;
-  transition: background 0.2s;
+  background: linear-gradient(135deg, rgba(23, 36, 61, 0.65) 0%, rgba(16, 24, 43, 0.78) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  display: flex; align-items: center; gap: 14px;
+  overflow: hidden; margin-bottom: 12px;
+  padding: 10px 14px;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease,
+              background 0.3s ease !important;
 }
-.place-card:hover { background: rgba(255,255,255,0.13); }
+.place-card:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(255, 122, 89, 0.40) !important;
+  background: linear-gradient(135deg, rgba(31, 48, 80, 0.75) 0%, rgba(20, 30, 52, 0.88) 100%) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 122, 89, 0.16) !important;
+}
+.place-card:hover .img-card-container img,
+.place-card:hover .img-zoom-hover {
+  transform: scale(1.06) !important;
+}
 .place-card-img {
   width: 80px; height: 70px; object-fit: cover; flex-shrink: 0;
+  border-radius: 10px;
+  transition: transform 0.3s ease !important;
 }
-.place-card-body { flex: 1; padding: 10px 10px 10px 0; min-width: 0; }
-.place-card-name { font-family:'Outfit',sans-serif; font-weight:800; font-size:0.90rem; color:#FFFFFF !important; margin:0 0 2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.place-card-sub  { font-size:0.76rem; color:rgba(255,255,255,0.58) !important; margin:0 0 3px; }
-.place-card-meta { font-size:0.74rem; color:rgba(255,255,255,0.50) !important; margin:0; }
+.place-card-body { flex: 1; padding: 4px 0; min-width: 0; }
+.place-card-name { font-family:'Outfit',sans-serif; font-weight:800; font-size:0.92rem; color:#FFFFFF !important; margin:0 0 3px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.place-card-sub  { font-size:0.77rem; color:rgba(255,255,255,0.60) !important; margin:0 0 4px; }
+.place-card-meta { font-size:0.76rem; color:rgba(255,255,255,0.52) !important; margin:0; }
+
+/* Trip row item in My Trips / Dashboard */
+.trip-row {
+  background: linear-gradient(135deg, rgba(23, 36, 61, 0.65) 0%, rgba(16, 24, 43, 0.78) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px !important; margin-bottom: 12px !important;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease !important;
+}
+.trip-row:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(255, 122, 89, 0.40) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), 0 0 18px rgba(255, 122, 89, 0.16) !important;
+}
+.trip-row:hover .img-card-container img,
+.trip-row:hover .img-zoom-hover {
+  transform: scale(1.06) !important;
+}
+
+/* ================================================================
+   INTERACTIVE ANIMATIONS & ULTRA-SMOOTH TRANSITIONS SUITE
+   ================================================================ */
+
+/* 1. Page Entrance Transition */
+@keyframes pageEntranceFade {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-testid="stMainBlockContainer"] {
+  animation: pageEntranceFade 0.45s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+
+/* 2. Interactive Card Lift & Hover Glow for Streamlit Containers */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: linear-gradient(135deg, rgba(23, 36, 61, 0.65) 0%, rgba(16, 24, 43, 0.75) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 16px !important;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s ease !important;
+}
+
+div[data-testid="stVerticalBlockBorderWrapper"]:hover {
+  transform: translateY(-4px) !important;
+  border-color: rgba(255, 122, 89, 0.45) !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.40), 0 0 24px rgba(255, 122, 89, 0.20) !important;
+}
+
+/* 3. Image Hover Zoom & Self-Healing Container */
+.img-card-container {
+  overflow: hidden !important;
+  border-radius: 10px;
+  position: relative;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s ease !important;
+}
+
+.img-card-container:hover .img-zoom-hover {
+  transform: scale(1.06) !important;
+  filter: brightness(1.08) !important;
+}
+
+.img-zoom-hover {
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease !important;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 4. Streamlit Interactive Buttons & Link Buttons */
+.stButton > button, div[data-testid="stLinkButton"] > a {
+  background: linear-gradient(135deg, #FF7A59 0%, #FF6B6B 100%) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: 0 4px 14px rgba(255, 122, 89, 0.30) !important;
+}
+
+.stButton > button:hover, div[data-testid="stLinkButton"] > a:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 8px 24px rgba(255, 122, 89, 0.45) !important;
+  filter: brightness(1.06) !important;
+}
+
+.stButton > button:active, div[data-testid="stLinkButton"] > a:active {
+  transform: translateY(0) scale(0.98) !important;
+}
+
+/* Secondary Button Style */
+.stButton > button[kind="secondary"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
+
+.stButton > button[kind="secondary"]:hover {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 122, 89, 0.40) !important;
+}
+
+/* 5. Streamlit Pill Tabs & Fluid Switching */
+.stTabs [data-baseweb="tab-list"] {
+  background: rgba(16, 24, 43, 0.70) !important;
+  backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  padding: 6px !important;
+  gap: 8px !important;
+}
+
+.stTabs [data-baseweb="tab"] {
+  border-radius: 10px !important;
+  color: rgba(255, 255, 255, 0.70) !important;
+  font-weight: 600 !important;
+  padding: 8px 18px !important;
+  transition: all 0.25s ease !important;
+  border: 1px solid transparent !important;
+}
+
+.stTabs [data-baseweb="tab"]:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #FFFFFF !important;
+}
+
+.stTabs [data-baseweb="tab"][aria-selected="true"] {
+  background: linear-gradient(135deg, rgba(255, 122, 89, 0.90) 0%, rgba(255, 107, 107, 0.90) 100%) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 16px rgba(255, 122, 89, 0.35) !important;
+}
+
+.stTabs [data-baseweb="tab-panel"] {
+  animation: pageEntranceFade 0.35s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+}
+
+/* 6. Metric Cards Polish */
+[data-testid="stMetric"] {
+  background: linear-gradient(135deg, rgba(23, 36, 61, 0.75) 0%, rgba(16, 24, 43, 0.70) 100%) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  padding: 16px 20px !important;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+[data-testid="stMetric"]:hover {
+  transform: translateY(-3px) !important;
+  border-color: rgba(255, 122, 89, 0.40) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 16px rgba(255, 122, 89, 0.20) !important;
+}
+
+/* 7. Accordion / Expander Polish */
+[data-testid="stExpander"] {
+  background: rgba(23, 36, 61, 0.60) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+[data-testid="stExpander"]:hover {
+  border-color: rgba(255, 122, 89, 0.35) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25) !important;
+}
+
+/* 8. Pulsing Status Badges & Glow */
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.97); opacity: 0.85; }
+}
+
+.live-badge {
+  animation: badgePulse 2.4s ease-in-out infinite;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* 9. Form input focus glow handled by centralized Global Input System below */
+
+/* 10. Sleek Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(16, 24, 43, 0.70);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #FF7A59 0%, #FF6B6B 100%);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FF9A7A;
+}
+
+/* 11. Subtle Ambient Floating Keyframes */
+@keyframes orbFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+.brand-logo, .brand-wrap span {
+  animation: orbFloat 4s ease-in-out infinite;
+  display: inline-block;
+}
+
+/* ================================================================
+   12. SMOOTH PAGE TRANSITIONS
+   ================================================================ */
+
+/* Global page entrance — every page fades + slides up smoothly */
+.block-container {
+  animation: st-page-enter 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes st-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Sidebar nav links — smooth hover transitions */
+section[data-testid="stSidebar"] a {
+  transition: background 0.22s ease, border-color 0.22s ease, transform 0.18s ease !important;
+}
+section[data-testid="stSidebar"] a:hover {
+  transform: translateX(3px) !important;
+}
+
+/* Cards fade in with stagger when they appear */
+[data-testid="stHorizontalBlock"] > div {
+  animation: card-pop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+[data-testid="stHorizontalBlock"] > div:nth-child(1) { animation-delay: 0.05s; }
+[data-testid="stHorizontalBlock"] > div:nth-child(2) { animation-delay: 0.12s; }
+[data-testid="stHorizontalBlock"] > div:nth-child(3) { animation-delay: 0.19s; }
+[data-testid="stHorizontalBlock"] > div:nth-child(4) { animation-delay: 0.26s; }
+@keyframes card-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0)   scale(1); }
+}
+
+/* Metric cards pulse on load */
+[data-testid="stMetric"] {
+  animation: metric-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.22s ease, box-shadow 0.22s ease !important;
+}
+[data-testid="stMetric"]:hover {
+  transform: translateY(-3px) !important;
+}
+@keyframes metric-rise {
+  from { opacity:0; transform:translateY(12px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Tab content fades when switching tabs */
+[data-testid="stTabContent"] {
+  animation: tab-content-fade 0.30s ease both;
+}
+@keyframes tab-content-fade {
+  from { opacity:0; transform:translateY(10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Streamlit tab buttons — smooth active underline slide */
+[data-testid="stTabs"] [data-testid="stTab"] {
+  transition: color 0.22s ease, background 0.22s ease, border-color 0.22s ease !important;
+  position: relative;
+}
+[data-testid="stTabs"] [data-testid="stTab"]::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 50%; right: 50%;
+  height: 2px;
+  background: #FF7A59;
+  transition: left 0.28s ease, right 0.28s ease;
+  border-radius: 2px;
+}
+[data-testid="stTabs"] [data-testid="stTab"][aria-selected="true"]::after {
+  left: 0; right: 0;
+}
+
+/* Buttons — micro-interaction lift */
+button[kind="primary"],
+button[kind="secondary"],
+div[data-testid="stFormSubmitButton"] > button {
+  transition: transform 0.20s ease, box-shadow 0.20s ease, filter 0.20s ease !important;
+}
+button[kind="primary"]:hover,
+div[data-testid="stFormSubmitButton"] > button[kind="primary"]:hover {
+  transform: translateY(-2px) scale(1.01) !important;
+  filter: brightness(1.09) !important;
+}
+button[kind="secondary"]:hover {
+  transform: translateY(-1px) !important;
+}
+
+/* Images — smooth fade in and hover zoom */
+img {
+  transition: transform 0.32s ease, box-shadow 0.32s ease !important;
+}
+img:hover {
+  transform: scale(1.03) !important;
+}
+
+/* Expander — smooth open/close */
+[data-testid="stExpander"] {
+  transition: all 0.28s ease !important;
+}
+
+/* Select / dropdown smooth */
+div[data-testid="stSelectbox"] select,
+div[data-testid="stSelectbox"] [data-baseweb="select"] {
+  transition: border-color 0.22s ease, box-shadow 0.22s ease !important;
+}
+
+/* Spinner overlay fade */
+[data-testid="stStatusWidget"] {
+  animation: fade-in 0.3s ease both;
+}
+
+/* Alert banners slide down */
+[data-testid="stAlert"] {
+  animation: alert-slide 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes alert-slide {
+  from { opacity:0; transform:translateY(-10px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+
+/* Success toast */
+[data-testid="stToast"] {
+  animation: toast-rise 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes toast-rise {
+  from { opacity:0; transform:translateY(16px) scale(0.95); }
+  to   { opacity:1; transform:translateY(0)    scale(1); }
+}
+
+/* Sidebar — smooth slide in on first load */
+section[data-testid="stSidebar"] {
+  animation: sidebar-slide 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes sidebar-slide {
+  from { opacity:0; transform:translateX(-18px); }
+  to   { opacity:1; transform:translateX(0); }
+}
+
+/* General fade-in utility */
+@keyframes fade-in {
+  from { opacity:0; }
+  to   { opacity:1; }
+}
+
+/* ── Capstone UI Readability Fixes: Download Button, Expander Header, Chat Tables ── */
+[data-testid="stDownloadButton"] > button {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
+[data-testid="stDownloadButton"] > button:hover {
+  background: rgba(255, 122, 89, 0.25) !important;
+  border-color: #FF7A59 !important;
+  color: #FFFFFF !important;
+}
+
+[data-testid="stExpander"] summary,
+[data-testid="stExpander"] details > summary {
+  background: rgba(16, 24, 43, 0.88) !important;
+  color: #FFFFFF !important;
+  border-radius: 10px !important;
+}
+[data-testid="stExpander"] summary p,
+[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary strong {
+  color: #FFFFFF !important;
+}
+
+[data-testid="stChatMessage"] table,
+[data-testid="stChatMessage"] th,
+[data-testid="stChatMessage"] td {
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+}
+[data-testid="stChatMessage"] th {
+  background: rgba(255, 122, 89, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* ================================================================
+   GLOBAL LIGHT INPUT & FOCUS SYSTEM (ALL PAGES & BASEWEB CONTROLS)
+   ================================================================ */
+
+/* 1. Outer BaseWeb input/textarea/select wrappers in all interactive states */
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextInput"] [data-baseweb="base-input"],
+[data-testid="stNumberInput"] [data-baseweb="input"],
+[data-testid="stNumberInput"] [data-baseweb="base-input"],
+[data-testid="stDateInput"] [data-baseweb="input"],
+[data-testid="stDateInput"] [data-baseweb="base-input"],
+[data-testid="stTimeInput"] [data-baseweb="input"],
+[data-testid="stTimeInput"] [data-baseweb="base-input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"],
+[data-testid="stTextArea"] [data-baseweb="base-input"],
+[data-testid="stSelectbox"] [data-baseweb="select"] > div,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div,
+[data-testid="stChatInput"] > div,
+[data-testid="stChatInput"] [data-baseweb="textarea"],
+[data-testid="stChatInput"] [data-baseweb="base-input"] {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  border: 1.5px solid rgba(63, 111, 159, 0.35) !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+[data-testid="stTextInput"] [data-baseweb="input"]:hover,
+[data-testid="stNumberInput"] [data-baseweb="input"]:hover,
+[data-testid="stDateInput"] [data-baseweb="input"]:hover,
+[data-testid="stTimeInput"] [data-baseweb="input"]:hover,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:hover,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:hover,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div:hover,
+[data-testid="stChatInput"] > div:hover {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border-color: rgba(255, 122, 89, 0.65) !important;
+}
+
+[data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stTextInput"] [data-baseweb="base-input"]:focus-within,
+[data-testid="stNumberInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stNumberInput"] [data-baseweb="base-input"]:focus-within,
+[data-testid="stDateInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stTimeInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within,
+[data-testid="stSelectbox"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stMultiSelect"] [data-baseweb="select"] > div:focus-within,
+[data-testid="stChatInput"] > div:focus-within {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  border-color: #FF7A59 !important;
+  box-shadow: 0 0 0 3px rgba(255, 122, 89, 0.22) !important;
+}
+
+/* 2. Actual <input> and <textarea> elements inside all states */
+[data-testid="stTextInput"] input,
+[data-testid="stNumberInput"] input,
+[data-testid="stDateInput"] input,
+[data-testid="stTimeInput"] input,
+[data-testid="stTextArea"] textarea,
+[data-testid="stSelectbox"] input,
+[data-testid="stMultiSelect"] input,
+[data-testid="stChatInput"] textarea,
+.stTextInput input,
+.stNumberInput input,
+.stDateInput input,
+.stTimeInput input,
+.stTextArea textarea,
+.stChatInput textarea {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  caret-color: #0F172A !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+[data-testid="stTextInput"] input:hover,
+[data-testid="stTextInput"] input:focus,
+[data-testid="stTextInput"] input:active,
+[data-testid="stNumberInput"] input:hover,
+[data-testid="stNumberInput"] input:focus,
+[data-testid="stNumberInput"] input:active,
+[data-testid="stDateInput"] input:hover,
+[data-testid="stDateInput"] input:focus,
+[data-testid="stDateInput"] input:active,
+[data-testid="stTimeInput"] input:hover,
+[data-testid="stTimeInput"] input:focus,
+[data-testid="stTextArea"] textarea:hover,
+[data-testid="stTextArea"] textarea:focus,
+[data-testid="stTextArea"] textarea:active,
+[data-testid="stSelectbox"] input:focus,
+[data-testid="stMultiSelect"] input:focus,
+[data-testid="stChatInput"] textarea:hover,
+[data-testid="stChatInput"] textarea:focus,
+[data-testid="stChatInput"] textarea:active {
+  background-color: #FFFFFF !important;
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+  caret-color: #0F172A !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* 3. Placeholders */
+[data-testid="stTextInput"] input::placeholder,
+[data-testid="stNumberInput"] input::placeholder,
+[data-testid="stDateInput"] input::placeholder,
+[data-testid="stTextArea"] textarea::placeholder,
+[data-testid="stSelectbox"] input::placeholder,
+[data-testid="stMultiSelect"] input::placeholder,
+[data-testid="stChatInput"] textarea::placeholder {
+  color: #64748B !important;
+  -webkit-text-fill-color: #64748B !important;
+  opacity: 1 !important;
+}
+
+/* 4. Browser Autofill & Text Selection */
+[data-testid="stTextInput"] input:-webkit-autofill,
+[data-testid="stTextInput"] input:-webkit-autofill:hover,
+[data-testid="stTextInput"] input:-webkit-autofill:focus,
+[data-testid="stTextInput"] input:-webkit-autofill:active,
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  box-shadow: 0 0 0 1000px #FFFFFF inset !important;
+  -webkit-text-fill-color: #0F172A !important;
+  caret-color: #0F172A !important;
+  transition: background-color 5000s ease-in-out 0s !important;
+}
+
+[data-testid="stTextInput"] input::selection,
+[data-testid="stNumberInput"] input::selection,
+[data-testid="stDateInput"] input::selection,
+[data-testid="stTextArea"] textarea::selection,
+[data-testid="stChatInput"] textarea::selection {
+  background: rgba(255, 122, 89, 0.28) !important;
+  color: #0F172A !important;
+  -webkit-text-fill-color: #0F172A !important;
+}
+
+/* 5. Password visibility toggle eye icon & Number input +/- buttons */
+[data-testid="stTextInput"] button,
+[data-testid="stTextInput"] [data-baseweb="input"] button {
+  background: transparent !important;
+  color: #334155 !important;
+  border: none !important;
+}
+[data-testid="stTextInput"] button:hover svg,
+[data-testid="stTextInput"] button svg {
+  fill: #334155 !important;
+  color: #334155 !important;
+}
+
+[data-testid="stNumberInput"] button {
+  background: #F1F5F9 !important;
+  color: #0F172A !important;
+  border-color: rgba(63, 111, 159, 0.25) !important;
+}
+[data-testid="stNumberInput"] button:hover {
+  background: #FF7A59 !important;
+  color: #FFFFFF !important;
+}
+[data-testid="stNumberInput"] button svg {
+  fill: currentColor !important;
+}
+
+/* 6. Chat input pill & send button */
+[data-testid="stChatInput"] > div {
+  border-radius: 999px !important;
+  padding: 4px 8px !important;
+}
+[data-testid="stChatInput"] button {
+  background: #FF7A59 !important;
+  color: #FFFFFF !important;
+  border-radius: 50% !important;
+}
+[data-testid="stChatInput"] button svg {
+  fill: #FFFFFF !important;
+}
+
+/* 7. Prevent "Press Enter to submit form" hint from overlapping input text/password icons */
+[data-testid="InputInstructions"] {
+  display: none !important;
+}
+

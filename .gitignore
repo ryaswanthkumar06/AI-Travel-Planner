@@ -31,10 +31,15 @@ venv/
 ENV/
 env/
 
-# Streamlit logs and cache
+# Streamlit logs, secrets and cache
 .streamlit/config.toml.bak
+.streamlit/secrets.toml
+secrets.toml
 .streamlit/*.db
 .streamlit/*.sqlite
+
+# Pytest cache
+.pytest_cache/
 
 # Local SQLite databases
 *.db
@@ -47,6 +52,9 @@ env/
 .env.development.local
 .env.test.local
 .env.production.local
+
+# Scratch and temp files
+scratch/
 
 # IDEs and editors
 .vscode/

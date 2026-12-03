@@ -2,8 +2,14 @@ import streamlit as st
 import os
 import textwrap
 from dotenv import load_dotenv
+from utils.config import sync_streamlit_secrets_to_env
+from database.db_manager import init_db
+from services.data_service import ensure_datasets_seeded
 
 load_dotenv()
+sync_streamlit_secrets_to_env()
+init_db()
+ensure_datasets_seeded()
 
 # 1. Page Config (MUST be called first)
 st.set_page_config(
@@ -79,19 +85,38 @@ section[data-testid="stSidebar"] > div:first-child {
 # Additional CSS to hide Material icon text in sidebar
 st.markdown(textwrap.dedent("""
 <style>
-/* Hide Material icon text nodes that appear as raw strings in Streamlit sidebar */
+/* Hide Material icon text nodes (e.g. keyboard_double_arrow_left) that appear as raw strings in Streamlit sidebar */
 section[data-testid="stSidebar"] span[class*="material"],
 section[data-testid="stSidebar"] .material-icons,
 section[data-testid="stSidebar"] .material-symbols-outlined,
 section[data-testid="stSidebar"] .material-symbols-rounded,
+section[data-testid="stSidebar"] [data-testid="stIconMaterial"],
+[data-testid="stSidebarCollapseButton"] span,
+[data-testid="collapsedControl"] span[data-testid="stIconMaterial"],
 [data-testid="collapsedControl"] span.material-symbols-rounded,
 [data-testid="collapsedControl"] span.material-icons {
     font-size: 0 !important;
+    color: transparent !important;
     visibility: hidden !important;
     line-height: 0 !important;
     overflow: hidden !important;
     width: 0 !important;
     height: 0 !important;
+    display: inline-block !important;
+}
+[data-testid="stSidebarCollapseButton"] button::after {
+    content: "«";
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.75);
+    line-height: 1;
+}
+[data-testid="collapsedControl"] button::after {
+    content: "»";
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: rgba(255,255,255,0.85);
+    line-height: 1;
 }
 /* Fix sidebar collapse toggle button */
 [data-testid="collapsedControl"] {
@@ -125,6 +150,14 @@ section[data-testid="stSidebar"] a[aria-current="page"] {
 
 # 4. Check Authentication & Define Page Lists
 is_auth = st.session_state.get("authenticated", False)
+if is_auth and st.session_state.get("user"):
+    from database.db_manager import get_user_session_version
+    _u = st.session_state["user"]
+    _db_sv = get_user_session_version(_u.get("id")) if _u.get("id") else None
+    if _db_sv is not None and _u.get("session_version") is not None and int(_db_sv) != int(_u.get("session_version")):
+        st.session_state["authenticated"] = False
+        st.session_state["user"] = None
+        is_auth = False
 
 if not is_auth:
     login_page = st.Page("pages/login.py", title="Sign In / Register", icon="🔑", default=True)

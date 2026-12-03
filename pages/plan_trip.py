@@ -290,7 +290,7 @@ if not st.session_state.get("active_trip"):
                         "Checking hotels...",
                         "Checking weather forecasts...",
                         "Checking safety information...",
-                        "Building your day-wise itinerary...",
+                        "Asking Groq AI to personalize your day-by-day plan...",
                         "Optimizing route..."
                     ]
                     for idx, msg in enumerate(loading_steps):
@@ -335,8 +335,12 @@ else:
     with top_c1:
         st.markdown(f"<h2 style='color:#FFFFFF;margin:0;'>🎒 {trip_name}</h2>", unsafe_allow_html=True)
         meta_txt = f"{trip.get('days', 3)} Days · {trip.get('travelers', 2)} Travelers · ₹{trip.get('budget', 30000):,.0f} Budget"
-        if trip.get("llm_polished"):
-            meta_txt += " · ✨ AI Polished"
+        if trip.get("llm_planned"):
+            meta_txt += " · ✨ AI Planned"
+        elif trip.get("llm_polished"):
+            meta_txt += " · ✨ AI Enhanced"
+        else:
+            meta_txt += " · 📚 Verified Database Plan"
         st.markdown(f"<p style='color:rgba(255,255,255,0.60);margin:0;'>{meta_txt}</p>", unsafe_allow_html=True)
     
     is_saved = st.session_state.get("is_trip_saved", False) or bool(trip.get("id"))
@@ -471,9 +475,11 @@ else:
                             
                             rating_val = ev.get('rating')
                             rev_cnt = ev.get('review_count')
+                            is_live = ev.get('is_live_rating', False)
                             if rating_val:
                                 rev_txt = f" ({rev_cnt:,.0f} reviews)" if rev_cnt else ""
-                                st.markdown(f"<span style='color:#FFD166;font-weight:700;font-size:0.82rem;'>⭐ {rating_val}{rev_txt}</span>", unsafe_allow_html=True)
+                                live_badge = " <span style='font-size:0.68rem;background:rgba(45,157,110,0.25);border:1px solid #2D9D6E;color:#A7F3D0;padding:1px 6px;border-radius:4px;'>Google Maps Live</span>" if is_live else ""
+                                st.markdown(f"<span style='color:#FFD166;font-weight:700;font-size:0.82rem;'>⭐ {rating_val}{rev_txt}</span>{live_badge}", unsafe_allow_html=True)
                                 
                             st.markdown(f"<p style='font-size:0.84rem;color:rgba(255,255,255,0.72);margin:4px 0 6px;'>{ev.get('description', '')}</p>", unsafe_allow_html=True)
                             if ev.get("why_recommended"):
@@ -687,6 +693,14 @@ else:
     with tab_weather:
         st.markdown(f"### Live Weather for {destination}")
         w_curr = trip.get("weather_summary", {})
+        w_src = w_curr.get("source") or ("OpenWeather / Open-Meteo" if w_curr else "Offline Fallback")
+        is_offline_w = "offline" in str(w_src).lower()
+        w_badge_color = "#D48806" if is_offline_w else "#2D9D6E"
+        w_badge_label = f"🟡 {w_src}" if is_offline_w else f"🟢 Live Source: {w_src}"
+        st.markdown(
+            f"<span style='display:inline-block;padding:3px 10px;border-radius:999px;font-size:0.75rem;font-weight:700;background:rgba(255,255,255,0.08);border:1px solid {w_badge_color};color:#FFFFFF;margin-bottom:10px;'>{w_badge_label}</span>",
+            unsafe_allow_html=True,
+        )
         
         with st.container(border=True):
             wc1, wc2, wc3, wc4 = st.columns(4)
@@ -742,14 +756,15 @@ else:
             with st.container(border=True):
                 h_c1, h_c2 = st.columns([1, 3])
                 with h_c1:
-                    st.image(get_hotel_image(row["category"]), use_container_width=True)
+                    h_img = row.get("image_url") or get_hotel_photo(row["name"], city_name=destination, category=row.get("category", "hotel"))
+                    st.markdown(render_card_image_html(h_img, row["name"], height_px=115, border_radius="10px", category_icon="🏨"), unsafe_allow_html=True)
                 with h_c2:
                     st.markdown(f"#### {row['name']}")
                     st.markdown(f"<span class='travel-badge badge-success'>{row['category']}</span> ⭐ Rating: {row.get('rating', 4.2)}", unsafe_allow_html=True)
                     st.markdown(f"💰 **Nightly Rate:** ₹{row.get('price_per_night', 3000):,.0f}")
                     st.markdown(f"🛌 **Amenities:** {str(row.get('amenities', '')).replace(';', ', ')}")
                     h_url = get_google_maps_search_url(f"{row['name']}, {destination}", row.get("latitude"), row.get("longitude"))
-                    st.link_button("📍 Open in Google Maps", h_url)
+                    st.link_button("📍 Direct Location", h_url)
 
     # TAB 7: RECOMMENDED RESTAURANTS
     with tab_restaurants:
@@ -759,10 +774,11 @@ else:
             with st.container(border=True):
                 r_c1, r_c2 = st.columns([1, 3])
                 with r_c1:
-                    st.image(get_restaurant_image(row["cuisine"]), use_container_width=True)
+                    r_img = row.get("image_url") or get_restaurant_photo(row["name"], city_name=destination, cuisine=row.get("cuisine", "restaurant"))
+                    st.markdown(render_card_image_html(r_img, row["name"], height_px=115, border_radius="10px", category_icon="🍽️"), unsafe_allow_html=True)
                 with r_c2:
                     st.markdown(f"#### {row['name']}")
                     st.markdown(f"🍱 **Cuisine:** {row['cuisine']} &nbsp;|&nbsp; 🥬 **Diet:** {row.get('food_type', 'Multi')}")
                     st.markdown(f"⭐ **Rating:** {row.get('rating', 4.3)} &nbsp;|&nbsp; 🕒 **Hours:** {row.get('opening_time', '10:00')} - {row.get('closing_time', '22:30')}")
                     r_url = get_google_maps_search_url(f"{row['name']}, {destination}", row.get("latitude"), row.get("longitude"))
-                    st.link_button("📍 Open in Google Maps", r_url)
+                    st.link_button("📍 Direct Location", r_url)

@@ -1,10 +1,11 @@
 import os
 import requests
 from dotenv import load_dotenv
+from utils.config import get_secret
 
 load_dotenv()
 
-GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY", "")
+GOOGLE_MAPS_API_KEY = get_secret("GOOGLE_MAPS_API_KEY", "")
 
 def is_google_places_available() -> bool:
     """Checks if a valid Google Maps / Places API key is configured."""
